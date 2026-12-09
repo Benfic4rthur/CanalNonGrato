@@ -261,7 +261,7 @@
 /* Read only YouTube's own renderer metadata. Bundled with core.js for MAIN. */
 (() => {
   "use strict";
-  const version = "1.0.6";
+  const version = "1.0.7";
   if (globalThis.__cngBridgeInstalled === version) return;
   globalThis.__cngBridgeLifecycle?.abort();
   globalThis.__cngBridgeInstalled = version;
@@ -392,7 +392,7 @@
  * cookies or authentication tokens are read or copied by the extension. */
 (() => {
   "use strict";
-  const version = "1.0.6";
+  const version = "1.0.7";
   if (globalThis.__cngCleanupVersion === version) return;
   globalThis.__cngCleanupLifecycle?.abort();
   const lifecycle = globalThis.__cngCleanupLifecycle = new AbortController();

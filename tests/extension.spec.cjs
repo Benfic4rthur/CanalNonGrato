@@ -279,6 +279,118 @@ test('ações ficam fora dos títulos; canal aberto ganha botão após Inscrever
   await expect(page.locator('#cng-gate')).toBeVisible();
 });
 
+test('perfil na aba Shorts ganha botão ao lado de Inscrever-se e bloqueia o canal', async () => {
+  const page = await newYoutube('https://www.youtube.com/@mw/shorts');
+  await page.evaluate(() => {
+    const actions = document.createElement('div');
+    actions.id = 'profile-actions';
+    actions.innerHTML = '<yt-subscribe-button-view-model><button>Inscrever-se</button></yt-subscribe-button-view-model>';
+    document.querySelector('ytd-page-header-renderer').append(actions);
+  });
+  const button = page.locator('#profile-actions > .cng-block-label');
+  await expect(button).toBeVisible();
+  expect(await button.evaluate(el => el.previousElementSibling.tagName)).toBe('YT-SUBSCRIBE-BUTTON-VIEW-MODEL');
+  const subscribeRect = await page.locator('#profile-actions yt-subscribe-button-view-model').boundingBox();
+  const blockRect = await button.boundingBox();
+  expect(blockRect.x).toBeGreaterThanOrEqual(subscribeRect.x + subscribeRect.width);
+  await button.click();
+  await expect(page.locator('#cng-gate')).toBeVisible();
+  const rules = await control.evaluate(async () => (await chrome.storage.local.get('blockedChannels')).blockedChannels);
+  expect(rules[0]).toMatchObject({ channelId: MW, path: '/@mw' });
+});
+
+test('perfil permite bloquear canal inscrito e remove o botão ao sair do perfil', async () => {
+  const page = await newYoutube('https://www.youtube.com/@mw/videos');
+  await page.evaluate(() => {
+    const actions = document.createElement('div');
+    actions.id = 'profile-actions';
+    actions.innerHTML = '<ytd-subscribe-button-renderer subscribed>Inscrito</ytd-subscribe-button-renderer>';
+    document.querySelector('ytd-page-header-renderer').append(actions);
+  });
+  await expect(page.locator('#compact .cng-block')).toHaveCount(0);
+  await expect(page.locator('#profile-actions > .cng-block-label')).toBeVisible();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await expect(page.locator('#profile-actions > .cng-block-label')).toHaveCount(0);
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/@mw/videos');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await page.locator('#profile-actions > .cng-block-label').click();
+  await expect(page.locator('#cng-gate')).toBeVisible();
+});
+
+test('Shorts exibe ação no canal ativo e bloqueia o canal correto ao trocar de vídeo', async () => {
+  const page = await newYoutube('https://www.youtube.com/shorts/shortMW0001');
+  await page.evaluate(() => {
+    const player = document.createElement('div');
+    player.innerHTML = '<ytd-reel-video-renderer id="reel-old" is-active><div id="channel-info"><ytd-channel-name><a href="/@mw">MW Informática</a></ytd-channel-name><ytd-subscribe-button-renderer>Inscrever-se</ytd-subscribe-button-renderer></div></ytd-reel-video-renderer><ytd-reel-video-renderer id="reel-next"><div id="channel-info"><ytd-channel-name><a href="/@livre">Canal Livre</a></ytd-channel-name><ytd-subscribe-button-renderer subscribed>Inscrito</ytd-subscribe-button-renderer></div></ytd-reel-video-renderer>';
+    document.body.append(player);
+  });
+  await expect(page.locator('#reel-old #channel-info > .cng-block-label')).toBeVisible();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/shorts/safeVideo01');
+    document.querySelector('#reel-old').removeAttribute('is-active');
+    document.querySelector('#reel-next').setAttribute('is-active', '');
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await expect(page.locator('#reel-old .cng-block-label')).toHaveCount(0);
+  const button = page.locator('#reel-next #channel-info > .cng-block-label');
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(page.locator('#cng-gate')).toBeVisible();
+  const rules = await control.evaluate(async () => (await chrome.storage.local.get('blockedChannels')).blockedChannels);
+  expect(rules[0]).toMatchObject({ channelId: SAFE, path: '/@livre' });
+});
+
+test('Shorts oferece botão mesmo antes das informações do canal aparecerem', async () => {
+  const page = await newYoutube('https://www.youtube.com/shorts/shortMW0001');
+  await page.evaluate(() => {
+    const reel = document.createElement('ytd-reel-video-renderer');
+    reel.id = 'loading-reel'; reel.setAttribute('is-active', '');
+    reel.style.cssText = 'display:block;width:300px;height:500px;background:#333';
+    document.body.append(reel);
+  });
+  const button = page.locator('#loading-reel > .cng-block-label');
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(page.locator('#cng-gate')).toBeVisible();
+});
+
+test('player novo de Shorts sem is-active mostra bloqueio e acompanha o renderer reutilizado', async () => {
+  const page = await newYoutube('https://www.youtube.com/shorts/shortMW0001');
+  await page.evaluate(() => {
+    const shorts = document.createElement('ytd-shorts'); shorts.setAttribute('extract-overlay', '');
+    shorts.innerHTML = '<ytd-reel-video-renderer id="reel-video-renderer" extract-overlay><yt-reel-player-overlay-view-model></yt-reel-player-overlay-view-model></ytd-reel-video-renderer>';
+    document.body.append(shorts);
+  });
+  await expect(page.locator('#reel-video-renderer > .cng-block-label')).toBeVisible();
+  await page.evaluate(() => {
+    document.querySelector('yt-reel-player-overlay-view-model').innerHTML = '<yt-reel-channel-bar-view-model><span><a href="/@mw/shorts">@mw</a></span><div class="ytReelChannelBarViewModelReelSubscribeButton"><button>Inscrever-se</button></div></yt-reel-channel-bar-view-model>';
+  });
+  const button = page.locator('yt-reel-channel-bar-view-model > .cng-block-label');
+  await expect(button).toBeVisible();
+  await expect(page.locator('#reel-video-renderer > .cng-block-label')).toHaveCount(0);
+  expect(await button.evaluate(el => el.previousElementSibling.className)).toBe('ytReelChannelBarViewModelReelSubscribeButton');
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('yt-navigate-start'));
+    history.pushState({}, '', '/shorts/safeVideo01');
+    const link = document.querySelector('yt-reel-channel-bar-view-model a');
+    link.href = '/@livre/shorts'; link.textContent = '@livre';
+    document.dispatchEvent(new Event('yt-navigate-finish'));
+  });
+  await expect(button).toHaveAttribute('aria-label', /Bloquear Canal Livre/);
+  await button.click();
+  await expect(page.locator('#cng-gate')).toBeVisible();
+  const rules = await control.evaluate(async () => (await chrome.storage.local.get('blockedChannels')).blockedChannels);
+  expect(rules[0]).toMatchObject({ channelId: SAFE, path: '/@livre' });
+});
+
 test('capturas da interface desktop e popup', async () => {
   await rpc('block', { channel: { channelId: MW, path: '/@mw', name: 'MW Informática' } });
   await rpc('block', { channel: { name: 'Canal de exemplo' } });

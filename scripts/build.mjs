@@ -12,6 +12,14 @@ for (const size of [16, 32, 48, 128]) {
 await fs.mkdir(path.join(root, 'dist'), { recursive: true });
 const zip = path.join(root, `dist/CanalNonGrato-${version}.zip`);
 await fs.rm(zip, { force: true });
-execFileSync('/usr/bin/zip', ['-qr', zip, '.', '-x', '*.DS_Store'], { cwd: path.join(root, 'extension') });
+const extensionDir = path.join(root, 'extension');
+const files = (await fs.readdir(extensionDir, { recursive: true, withFileTypes: true }))
+  .filter(entry => entry.isFile() && !entry.name.startsWith('._') && entry.name !== '.DS_Store')
+  .map(entry => path.relative(extensionDir, path.join(entry.parentPath, entry.name)));
+if (process.platform === 'win32') {
+  execFileSync('tar.exe', ['-a', '-cf', zip, ...files], { cwd: extensionDir });
+} else {
+  execFileSync('/usr/bin/zip', ['-q', zip, ...files], { cwd: extensionDir });
+}
 const stat = await fs.stat(zip);
 console.log(`Extensão pronta: ${zip} (${(stat.size / 1024).toFixed(1)} KB)`);

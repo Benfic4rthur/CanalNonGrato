@@ -21,6 +21,9 @@
 .cng-block-inline svg { width: 15px !important; height: 15px !important; }
 .cng-block-inline:hover { background: var(--yt-spec-button-chip-background-hover, #ffffff33) !important; }
 .cng-watch-actions { align-items: center !important; flex-wrap: wrap !important; gap: 8px !important; }
+.cng-profile-actions { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 8px !important; }
+.cng-shorts-overlay > .cng-block-label { position: absolute !important; top: 12px !important; right: 12px !important; }
+.cng-shorts-actions { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 8px !important; }
 .cng-block-label { position: static !important; inset: auto !important; flex: 0 0 auto !important; width: auto !important; height: 36px !important; padding: 0 14px !important; gap: 7px !important; margin: 0 !important; border-radius: 18px !important; background: var(--yt-spec-badge-chip-background, #ffffff1a) !important; color: var(--yt-spec-text-primary, #f1f1f1) !important; white-space: nowrap; }
 .cng-block-label:hover { background: var(--yt-spec-button-chip-background-hover, #ffffff33) !important; }
 [data-cng-gated] ytd-page-manager, [data-cng-gated] #movie_player, [data-cng-gated] ytm-app,

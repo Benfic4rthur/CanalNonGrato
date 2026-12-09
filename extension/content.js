@@ -18,19 +18,22 @@
   ].join(",");
   const SHELVES = "ytd-shelf-renderer,ytd-reel-shelf-renderer,ytd-rich-shelf-renderer,grid-shelf-view-model,yt-grid-shelf-view-model";
   const SHORT_CELL = ".ytGridShelfViewModelGridShelfItem,.yt-grid-shelf-view-model__grid-shelf-item";
-  const PAGE_OWNERS = "ytd-video-owner-renderer,ytd-watch-metadata #owner,ytd-reel-video-renderer[is-active] #channel-info";
+  const ACTIVE_REELS = "ytd-reel-video-renderer[is-active],ytd-shorts ytd-reel-video-renderer#reel-video-renderer";
+  const PAGE_OWNERS = "ytd-video-owner-renderer,ytd-watch-metadata #owner,ytd-reel-video-renderer[is-active] #channel-info,yt-reel-channel-bar-view-model";
+  const CHANNEL_HEADERS = "ytd-page-header-renderer,yt-page-header-renderer,ytd-c4-tabbed-header-renderer";
   const BYLINE_ACTIONS = "#byline-container,yt-content-metadata-view-model .ytContentMetadataViewModelMetadataRow:first-child,yt-content-metadata-view-model .yt-content-metadata-view-model__metadata-row:first-child,.ytContentMetadataViewModelMetadataRow:first-child,.yt-content-metadata-view-model__metadata-row:first-child,ytd-channel-name";
   const OWNER = [
     "ytd-channel-name a", "#channel-name a", "#byline a", "#byline-container a",
     "a.yt-simple-endpoint[href^='/@']", "a[href^='/channel/']", "a[href^='/user/']", "a[href^='/c/']",
     ".yt-content-metadata-view-model__metadata-row:first-child a", ".ytContentMetadataViewModelMetadataRow:first-child a",
-    "a[href^='https://www.youtube.com/@']"
+    "a[href^='https://www.youtube.com/@']", "yt-reel-channel-bar-view-model a[href^='/@']"
   ].join(",");
   const OWNER_NAME = "ytd-channel-name #text,#channel-name #text,#byline,.yt-content-metadata-view-model__metadata-row:first-child > span:first-child,.ytContentMetadataViewModelMetadataRow:first-child > span:first-child";
   const BLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="m6 18 12-12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   let rules = [], ready = false, scheduled = false, sequence = 0, toastTimer, gateRule = null, pageGeneration = 0;
   let findBlocked = C.matcher([]);
   let channelPage = null, pageVerifying = false;
+  let profileActions = null, shortsActions = null;
   let pending = new Set();
   const dirtyShelves = new Set();
   const videos = new Map(), requests = new Map(), failed = new Map(), waiting = new Map();
@@ -275,11 +278,13 @@
       owner = C.merge(owner, videos.get(videoId));
     }
     const blocked = findBlocked(owner);
-    if (root.matches("ytd-reel-video-renderer") && root.hasAttribute("is-active")) {
+    if (root.matches("ytd-reel-video-renderer") && root === activeReel()) {
       setVisibility(root, false);
       if (blocked) showGate(blocked);
     } else setVisibility(root, Boolean(blocked));
     if (blocked) return;
+    // The active Shorts player has its own labeled action, not a card overlay.
+    if (root.matches("ytd-reel-video-renderer")) return;
     if (!C.hasIdentity(owner) && !videoId) return;
     addButton(root, owner);
     // Only unresolved visible cards need a network lookup, and only with active rules.
@@ -288,9 +293,9 @@
       if (!observed.has(root)) { observed.add(root); io.observe(root); }
     }
   }
-  function addButton(root, owner, label = false) {
+  function addButton(root, owner, label = false, allowSubscribed = false) {
     let button = buttons.get(root);
-    if (isSubscribed(root, owner)) { button?.remove(); return; }
+    if (!allowSubscribed && isSubscribed(root, owner)) { button?.remove(); return; }
     if (!button) {
       button = document.createElement("button");
       button.type = "button";
@@ -330,7 +335,7 @@
     if (label) {
       root.classList.add("cng-watch-actions");
       // Modern YouTube puts Subscribe next to the owner renderer, outside that renderer.
-      const subscribe = root.querySelector(":scope > #subscribe-button,:scope > ytd-subscribe-button-renderer");
+      const subscribe = root.querySelector(":scope > #subscribe-button,:scope > ytd-subscribe-button-renderer,:scope > yt-subscribe-button-view-model,:scope > yt-subscription-notification-toggle-button-renderer,:scope > .ytReelChannelBarViewModelReelSubscribeButton");
       if (subscribe && subscribe.nextElementSibling !== button) subscribe.after(button);
       else if (button.parentElement !== root) root.append(button);
     } else {
@@ -362,11 +367,25 @@
     return [...document.querySelectorAll("ytd-watch-metadata #owner")].find(root => !root.closest("[hidden]"))
       || [...document.querySelectorAll("ytd-video-owner-renderer")].find(root => !root.closest("[hidden]"));
   }
+  function activeReel() {
+    return [...document.querySelectorAll(ACTIVE_REELS)].find(root => !root.closest("[hidden]"));
+  }
+  function shortsChannelBar() {
+    return [...document.querySelectorAll("ytd-shorts yt-reel-channel-bar-view-model")].find(root => !root.closest("[hidden]") && root.getClientRects().length);
+  }
+  function channelActionsRoot() {
+    const header = [...document.querySelectorAll(CHANNEL_HEADERS)].find(root => !root.closest("[hidden]"));
+    if (!header) return null;
+    const subscribe = header.querySelector("yt-subscribe-button-view-model,ytd-subscribe-button-renderer,yt-subscription-notification-toggle-button-renderer,#subscribe-button");
+    return subscribe?.parentElement || null;
+  }
   function pageOwner() {
     const videoId = C.videoIdFromUrl(location.href);
     if (videoId) {
-      const reel = document.querySelector("ytd-reel-video-renderer[is-active]");
-      const owner = reel ? domOwner(reel) : domOwner(watchActionsRoot() || document.createElement("div"));
+      const reel = location.pathname.startsWith("/shorts/") && activeReel();
+      const shorts = location.pathname.startsWith("/shorts/");
+      const ownerRoot = shorts ? shortsChannelBar() || reel : watchActionsRoot();
+      const owner = domOwner(ownerRoot || document.createElement("div"));
       return C.merge(owner, videos.get(videoId));
     }
     const path = C.channelPath(location.href);
@@ -411,7 +430,7 @@
     const videoId = C.videoIdFromUrl(href);
     let owner = pageOwner();
     if (!videoId) {
-      const header = document.querySelector("ytd-page-header-renderer,yt-page-header-renderer,ytd-c4-tabbed-header-renderer");
+      const header = document.querySelector(CHANNEL_HEADERS);
       const state = header && subscriptionState(header);
       if (typeof state === "boolean") learnSubscription(owner, state);
     }
@@ -427,7 +446,31 @@
     document.documentElement?.removeAttribute("data-cng-verifying");
     const rule = findBlocked(owner);
     if (rule) showGate(rule); else clearGate();
-    const ownerRoot = watchActionsRoot() || document.querySelector("ytd-reel-video-renderer[is-active] #channel-info");
+    const channelRoute = !videoId && C.channelPath(href);
+    const channelActions = channelRoute ? channelActionsRoot() : null;
+    if (profileActions && profileActions !== channelActions) {
+      buttons.get(profileActions)?.remove();
+      profileActions.classList.remove("cng-profile-actions");
+    }
+    profileActions = channelActions;
+    if (profileActions && C.hasIdentity(owner)) {
+      profileActions.classList.add("cng-profile-actions");
+      addButton(profileActions, owner, true, true);
+    }
+    const shorts = videoId && location.pathname.startsWith("/shorts/");
+    const reel = shorts && activeReel();
+    const nextShortsActions = shorts && (shortsChannelBar() || (reel && (reel.querySelector("#channel-info") || reel)));
+    if (shortsActions && shortsActions !== nextShortsActions) {
+      buttons.get(shortsActions)?.remove();
+      shortsActions.classList.remove("cng-shorts-overlay", "cng-shorts-actions");
+    }
+    shortsActions = nextShortsActions;
+    if (shortsActions) {
+      shortsActions.classList.toggle("cng-shorts-overlay", shortsActions === reel);
+      shortsActions.classList.toggle("cng-shorts-actions", shortsActions !== reel);
+      addButton(shortsActions, owner, true, true);
+    }
+    const ownerRoot = videoId && !shorts && watchActionsRoot();
     if (ownerRoot && C.hasIdentity(owner)) addButton(ownerRoot, owner, true);
   }
   document.addEventListener("cng:metadata", event => {
@@ -455,11 +498,13 @@
     for (const record of records) {
       const element = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (element?.closest("[data-cng-ui]")) continue;
+      if (record.type === "attributes" && record.attributeName === "is-active" && element?.matches("ytd-reel-video-renderer")) pageChanged = true;
       const root = rootOf(record.target);
       if (root) enqueue(root);
       for (const added of record.addedNodes) {
         collect(added);
-        if (added.nodeType === 1 && (added.matches(PAGE_OWNERS) || added.querySelector(PAGE_OWNERS))) pageChanged = true;
+        const pageElements = PAGE_OWNERS + "," + CHANNEL_HEADERS + "," + ACTIVE_REELS;
+        if (added.nodeType === 1 && (added.matches(pageElements) || added.querySelector(pageElements))) pageChanged = true;
       }
       if (element?.closest(PAGE_OWNERS + ",ytd-page-header-renderer,yt-page-header-renderer,ytd-c4-tabbed-header-renderer")) {
         pageChanged = true;
@@ -498,6 +543,8 @@
     cleanups.clear();
     try { chrome.storage.onChanged.removeListener(onStorageChanged); } catch { /* The previous extension context can already be invalidated. */ }
     try { chrome.runtime.onMessage.removeListener(cleanupRequest); } catch {}
+    profileActions?.classList.remove("cng-profile-actions");
+    shortsActions?.classList.remove("cng-shorts-overlay", "cng-shorts-actions");
     for (const button of document.querySelectorAll(".cng-block")) if (button.dataset.cngVersion === version) button.remove();
     delete globalThis.__cngContentVersion;
   }, { once: true, signal: lifecycle.signal });

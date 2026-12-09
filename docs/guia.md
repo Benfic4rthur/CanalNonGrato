@@ -21,7 +21,7 @@ Nomes digitados sozinhos são comparados por nome exato, ignorando caixa, espaç
 
 ### Canais em que você é inscrito
 
-O botão de bloqueio é ocultado nos canais em que você é inscrito, inclusive nas recomendações e nas playlists. Não é necessário abrir o vídeo ou a página de cada canal: a extensão lê a sua lista de inscrições no próprio YouTube, com a sessão que você já usa, e acompanha a paginação quando houver.
+O botão de bloqueio é ocultado nos cartões dos canais em que você é inscrito, inclusive nas recomendações e nas playlists. Não é necessário abrir o vídeo ou a página de cada canal: a extensão lê a sua lista de inscrições no próprio YouTube, com a sessão que você já usa, e acompanha a paginação quando houver.
 
 A lista fica em cache por até 30 minutos na sessão da aba, separada por conta. A consulta acontece ao carregar uma página sem cache válido; não há consulta individual por vídeo nem verificação contínua por temporizador. Mudanças de inscrição notificadas pelo YouTube também atualizam as outras abas abertas. Se o YouTube estiver indisponível, a extensão preserva os sinais de inscrição que conseguiu confirmar; uma falha de consulta não é interpretada como cancelamento de inscrição. Esses dados não são enviados ao ALLM4, ao GitHub ou a outro serviço.
 
@@ -29,7 +29,7 @@ Isso evita os botões junto ao autor e nos cartões do canal identificado como i
 
 ### Assistir mais tarde e inscrição ao bloquear
 
-Ao clicar em **Bloquear**, a extensão também remove os vídeos desse canal da sua lista **Assistir mais tarde** e cancela sua inscrição, caso você seja inscrito. Os botões continuam ocultos nos canais inscritos; para bloquear um deles, use o @ ou o link no painel da extensão.
+Ao clicar em **Bloquear**, a extensão também remove os vídeos desse canal da sua lista **Assistir mais tarde** e cancela sua inscrição, caso você seja inscrito. Para bloquear um canal inscrito, use o botão no perfil ou no player de Shorts, ou informe o @ ou o link no painel da extensão.
 
 A remoção começa pelos itens carregados, priorizando o vídeo atual, e consulta as outras páginas da lista quando necessário. Ela usa os comandos autenticados do próprio YouTube e só informa sucesso depois da confirmação. O bloqueio continua ativo se a lista ou o cancelamento falhar, e a extensão mostra um aviso para você conferir. Só o Assistir mais tarde é alterado; suas outras playlists são preservadas.
 

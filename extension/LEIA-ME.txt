@@ -7,6 +7,8 @@ CanalNonGrato — instalação no Microsoft Edge
 5. As abas já abertas são ativadas automaticamente. Fixe o ícone da extensão.
 
 Clique no símbolo de bloqueio no canto dos vídeos para bloquear o canal.
+No perfil do canal, use Bloquear canal ao lado de Inscrever-se.
+O player de Shorts também permite bloquear o canal do vídeo aberto.
 No ícone da extensão, gerencie a lista e desbloqueie quando quiser.
 Prefira @ ou link para identificar o canal com precisão.
 Ao bloquear, os vídeos do canal são removidos do Assistir mais tarde e a
@@ -17,4 +19,4 @@ alteram sua conta no próprio YouTube. Exporte um backup antes de
 desinstalar. O filtro depende dos formatos do YouTube e pode precisar
 de atualização se o site mudar. Mantenha esta pasta no mesmo lugar.
 
-Extensão local — versão 1.0.6.
+Extensão local — versão 1.0.7.
